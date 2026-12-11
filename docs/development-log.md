@@ -80,3 +80,11 @@
 
 - Verify on Node.js 22 and perform the documented browser checks for sign-in, role-specific redirects, customer account display, and sign-out.
 - Login rate limiting, account lockout, MFA, password recovery, audit logging and cross-device JWT session revocation are not implemented.
+
+## Dependency advisory remediation
+
+- Updated `drizzle-orm` to 0.45.2, `next-auth` to 5.0.0-beta.32 (`@auth/core` resolves to 0.41.3), `papaparse` to 5.7.1, `postcss` to 8.5.34, and `vitest` to 4.1.12.
+- Updated Zod to 4.6.7 and applied pnpm overrides for `postcss` 8.5.34, `esbuild` 0.28.2, and `glob` 14.0.6 to patch advisories found in transitive dependencies as well.
+- The reported Next.js cache advisory does not affect the installed Next.js 15.5.29 release; the advisory's affected range starts in Next.js 16. No schema, seed data, or application behavior was intentionally changed.
+- `pnpm audit` reports no known vulnerabilities. Lint, typecheck, unit tests (11 passed), and production build all pass after the upgrades.
+- The available runtime remains Node.js 24.13.0 rather than the project's targeted Node.js 22.x.
