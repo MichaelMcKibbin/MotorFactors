@@ -8,8 +8,8 @@ export default function TradeSearchPage() {
         implemented. No product information is displayed.
       </p>
       <div className="notice" role="status">
-        Search will be available after customer authentication and
-        account-scoped data access are implemented.
+        This customer-only placeholder will be replaced when part search is
+        implemented.
       </div>
     </section>
   );

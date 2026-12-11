@@ -1,21 +1,21 @@
 import Link from "next/link";
+import { requireStaff } from "@/lib/auth/server";
 
-export default function StaffPage() {
+export default async function StaffPage() {
+  const user = await requireStaff();
+
   return (
     <section className="content-width page-section">
       <p className="eyebrow">Staff area</p>
       <h1>Staff dashboard</h1>
-      <p className="section-intro">
-        Staff tools will be added in a later development phase. No staff
-        operations or customer data are available here yet.
-      </p>
+      <p className="section-intro">Welcome, {user.displayName}.</p>
       <div className="card-grid">
         <Link className="placeholder-card" href="/staff/upload">
-          <h2>Product upload</h2>
+          <h2>Upload Parts</h2>
           <p>CSV product import is planned.</p>
         </Link>
         <Link className="placeholder-card" href="/staff/customers">
-          <h2>Customer management</h2>
+          <h2>Manage Customers</h2>
           <p>Customer account management is planned.</p>
         </Link>
       </div>

@@ -8,8 +8,8 @@ export default function StaffUploadPage() {
         processed on this page.
       </p>
       <div className="notice" role="status">
-        Product upload will be available after staff authentication and import
-        validation are implemented.
+        This staff-only placeholder will be replaced when product importing is
+        implemented.
       </div>
     </section>
   );

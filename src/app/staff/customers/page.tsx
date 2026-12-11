@@ -8,8 +8,8 @@ export default function StaffCustomersPage() {
         implemented. No account data or mutation controls are exposed here.
       </p>
       <div className="notice" role="status">
-        Customer management will be available after staff authentication and
-        server-side authorisation are implemented.
+        This staff-only placeholder will be replaced when customer management
+        is implemented.
       </div>
     </section>
   );

@@ -62,6 +62,7 @@ a {
 .main-navigation {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 1.25rem;
 }
 
@@ -76,6 +77,27 @@ a {
   color: #8bd1ff;
   text-decoration: underline;
   text-underline-offset: 0.25rem;
+}
+
+.signed-in-name {
+  color: #c6d3dd;
+  font-size: 0.92rem;
+}
+
+.navigation-button {
+  border: 0;
+  background: transparent;
+  color: #e7eef4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+.navigation-button:hover,
+.navigation-button:focus-visible {
+  color: #8bd1ff;
 }
 
 .main-content {
@@ -206,6 +228,35 @@ a {
 .form-card .button {
   justify-self: start;
   margin-top: 0.4rem;
+}
+
+.field-error {
+  margin: -0.5rem 0 0;
+  color: #a32121;
+  font-size: 0.9rem;
+}
+
+.account-details {
+  display: grid;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 0;
+}
+
+.account-details div {
+  border-bottom: 1px solid #d8e0e6;
+  padding-bottom: 0.75rem;
+}
+
+.account-details dt {
+  color: #52616e;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.account-details dd {
+  margin: 0.25rem 0 0;
+  color: #17212b;
 }
 
 .notice {

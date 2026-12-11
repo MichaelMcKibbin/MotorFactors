@@ -42,3 +42,41 @@
 
 - Verify on the required Node.js 22 runtime.
 - Implement authentication, authorization and the later assessment functionality in separate phases.
+
+## Phase 2: authentication and authorization
+
+### Significant implementation decisions
+
+- Added Auth.js v5 (`next-auth` 5.0.0-beta.30) with its Credentials provider and the existing PostgreSQL users/customers tables. No competing authentication library, migration or schema change was needed.
+- Reused `bcryptjs` to verify the seed's bcrypt password hashes. Email input is trimmed and lower-cased; errors shown to users do not reveal whether an account exists.
+- Configured encrypted JWT sessions with an eight-hour maximum age and Auth.js cookie, SameSite and CSRF protections. Session identity contains only user ID, display name, role and customer account ID.
+- Added server-only identity and role helpers. The current role and customer relationship are re-read from PostgreSQL, and customer account pages select only the authenticated customer's account.
+- Added role-specific route layouts, authenticated navigation and logout. Customer and staff features not included in Phase 2 remain placeholders.
+
+### Dependencies and files changed
+
+- Added `next-auth`; reused existing `bcryptjs`, Zod, Drizzle and PostgreSQL dependencies.
+- Added Auth.js configuration and handler route, credentials and authorization helpers, login/sign-out actions, role layouts, and an accessible login form.
+- Updated the root navigation, staff/customer dashboards, customer account view and related styles. Added authentication unit tests.
+- Updated `.env.example`, `README.md` and this development log. No seed data or database schema was changed.
+- Added `AUTH_SECRET` to the local ignored `.env` because it was not configured; generated it locally without recording its value. Added a blank placeholder and generation instructions to `.env.example`.
+
+### Problems and corrective actions
+
+- The first TypeScript check found an asynchronous root layout declaration issue, a token claim needing a runtime type guard, and a missing helper import. Corrected these and reran the type check successfully.
+- The available runtime is Node.js 24.13.0 although the project targets Node.js 22.x. Checks completed under Node.js 24 with the package engine warning; Node.js 22 verification remains outstanding.
+
+### Verification performed
+
+- `pnpm lint`: passed with no ESLint warnings or errors (Next.js notes that `next lint` is deprecated).
+- `pnpm typecheck`: passed.
+- `pnpm test`: passed, 11 tests across two files.
+- `pnpm build`: passed.
+- Read-only verification against the existing local PostgreSQL database authenticated all four seeded accounts using the configured development password: 4/4 passed. No seed or data mutation was run.
+- HTTP checks against the production server returned redirects to `/login` for unauthenticated `/staff` and `/trade` requests (307); `/login` returned 200.
+- Dedicated integration tests were not run because `TEST_DATABASE_URL` is not configured. A full browser sign-in/sign-out and role-switch flow still needs manual verification.
+
+### Outstanding issues and security limitations
+
+- Verify on Node.js 22 and perform the documented browser checks for sign-in, role-specific redirects, customer account display, and sign-out.
+- Login rate limiting, account lockout, MFA, password recovery, audit logging and cross-device JWT session revocation are not implemented.

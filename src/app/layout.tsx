@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signOutAction } from "@/app/actions/auth";
+import { getCurrentUser } from "@/lib/auth/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,18 +9,29 @@ export const metadata: Metadata = {
   description: "Trade customer portal for Ballykeel Motor Factors.",
 };
 
-const navigation = [
-  { href: "/", label: "Home" },
-  { href: "/staff", label: "Staff" },
-  { href: "/trade", label: "Trade customers" },
-  { href: "/login", label: "Sign in" },
-];
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getCurrentUser();
+  const navigation = user?.role === "STAFF"
+    ? [
+        { href: "/staff", label: "Dashboard" },
+        { href: "/staff/upload", label: "Upload Parts" },
+        { href: "/staff/customers", label: "Manage Customers" },
+      ]
+    : user
+      ? [
+          { href: "/trade", label: "Dashboard" },
+          { href: "/trade/search", label: "Search Parts" },
+          { href: "/trade/account", label: "My Account" },
+        ]
+      : [
+          { href: "/", label: "Home" },
+          { href: "/login", label: "Sign in" },
+        ];
+
   return (
     <html lang="en-IE">
       <body>
@@ -34,6 +47,16 @@ export default function RootLayout({
                   {item.label}
                 </Link>
               ))}
+              {user && (
+                <>
+                  <span className="signed-in-name">{user.displayName}</span>
+                  <form action={signOutAction}>
+                    <button className="navigation-button" type="submit">
+                      Sign out
+                    </button>
+                  </form>
+                </>
+              )}
             </nav>
           </div>
         </header>
