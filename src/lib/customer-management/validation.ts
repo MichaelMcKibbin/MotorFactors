@@ -17,6 +17,6 @@ export function validateCustomerSearch(input: Record<string, string | string[] |
 
 export const updatePriceLevelSchema = z.object({
   customerId: z.uuid(),
-  expectedLevel: levelSchema,
+  expectedVersion: z.number().int().min(1).max(2_147_483_647),
   newLevel: levelSchema,
 }).strict();

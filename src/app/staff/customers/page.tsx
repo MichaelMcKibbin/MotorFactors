@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth/server";
-import { listCustomers } from "@/lib/customer-management/server";
+import { listCustomers, listPriceLevelHistory } from "@/lib/customer-management/server";
 import { priceLevel } from "@/db/schema";
 import { getDiscountPercentage } from "@/lib/pricing";
 import { MAX_PAGE } from "@/lib/search/validation";
@@ -18,6 +18,7 @@ export default async function StaffCustomersPage({
   await requireStaff();
   const params = await searchParams;
   const listing = await listCustomers(params);
+  const history = await listPriceLevelHistory();
   const results = "results" in listing ? listing.results : undefined;
   const options = priceLevel.enumValues.map((level) => ({ level, discount: getDiscountPercentage(level) }));
   const pageLink = (page: number) => `/staff/customers?${new URLSearchParams({
@@ -57,7 +58,7 @@ export default async function StaffCustomersPage({
                     <td>{customer.priceLevel}</td>
                     <td>{getDiscountPercentage(customer.priceLevel)}%</td>
                     <td><time dateTime={customer.updatedAt.toISOString()}>{customer.updatedAt.toISOString().slice(0, 10)} UTC</time></td>
-                    <td><PriceLevelForm customer={{ id: customer.id, businessName: customer.businessName, priceLevel: customer.priceLevel }} options={options} /></td>
+                    <td><PriceLevelForm customer={{ id: customer.id, businessName: customer.businessName, priceLevel: customer.priceLevel, version: customer.version }} options={options} /></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -73,6 +74,21 @@ export default async function StaffCustomersPage({
           {results.pages > MAX_PAGE && <p>Only the first {MAX_PAGE.toLocaleString()} pages are available. Refine your search.</p>}
         </section>
       )}</CustomerMessages>
+      <section aria-labelledby="history-heading">
+        <h2 id="history-heading">Recent Price-Level History</h2>
+        {history.length === 0 ? <p>No price-level changes have been recorded.</p> : (
+          <div className="import-table-wrap">
+            <table className="import-table">
+              <thead><tr><th>Customer</th><th>Previous</th><th>New</th><th>Staff</th><th>Changed (UTC)</th></tr></thead>
+              <tbody>{history.map((event) => (
+                <tr key={event.id}><td>{event.businessName}</td><td>{event.previousLevel}</td>
+                  <td>{event.newLevel}</td><td>{event.staffName}</td>
+                  <td><time dateTime={event.changedAt.toISOString()}>{event.changedAt.toISOString().replace("T", " ").slice(0, 19)}</time></td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </section>
   );
 }

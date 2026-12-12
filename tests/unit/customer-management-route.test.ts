@@ -41,7 +41,7 @@ describe("price-level update endpoint", () => {
     expect((await POST(request("{}"))).status).toBe(code);
   });
   it("returns success only after the service commits", async () => {
-    const response = await POST(request('{"customerId":"id","expectedLevel":"BRONZE","newLevel":"GOLD"}'));
+    const response = await POST(request('{"customerId":"id","expectedVersion":1,"newLevel":"GOLD"}'));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: "updated", newLevel: "GOLD" });
   });

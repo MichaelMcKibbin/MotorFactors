@@ -345,3 +345,71 @@ inspect network responses and cache headers for sensitive data; check error
 feedback, keyboard use, responsive layout and basic accessibility. Check
 audit history only if it is separately implemented. No browser tests were
 performed during this Stage A review.
+
+## Stage B remediation and verification
+
+Stage A findings and baseline above are retained as the historical review.
+Stage B started from commit `e871253`; the user's pre-existing staged and
+unstaged `docs/phase_6B_instructions.md` changes were preserved.
+
+| Finding | Stage B implementation and evidence | Status / remaining limitation |
+|---|---|---|
+| F1 | `tests/integration/database-safety.ts`, `setup.ts`, `integration-database-safety.test.ts`, `compose.test.yaml`: explicit local test and application URLs, exact test DB, separate user, rejected query options, canonical ports and local aliases; actual connected user and database checked before migration or truncation. 19 guard tests passed. A production-mode integration invocation was rejected before any test ran. | Addressed for the documented setup. A deliberately misconfigured proxy/port forward or a privileged operator can still defeat infrastructure isolation; ensure test credentials cannot access development. The actual development server rejected the disposable test credentials in a read-only authentication attempt. |
+| F2 | `application.test.ts` uses PostgreSQL 16, committed migrations, real constraints, imports, repeated/stale confirmation, competing imports, and a trigger-induced second-batch failure. A fresh disposable database received both migrations; the suite passed twice, 13/13 each time, 0 skipped. | Addressed for covered cases; not a proof of every possible database failure. |
+| F3 | Real services and PostgreSQL exercise import/search, catalogue update, invalid import, tier change, competing updates, denied direct mutation and rollback. Auth.js session identity is mocked, but database-backed authorization helpers and routes run for real. | Service/route integration only, not browser end-to-end testing; cookies, cache, proxy and accessibility still require manual verification. |
+| F4 | `credentials.ts` performs a fixed cost-12 dummy bcrypt comparison for unknown accounts. `auth.test.ts` verifies the known and unknown paths and that a matching dummy cannot authenticate. | Partially addressed: no rate limiting, lockout, MFA, password recovery or cross-device revocation; timing equality is not guaranteed. |
+| F5 | `customers.version`, strict `expectedVersion` input, staff form and transactional compare-and-update replace expected-level concurrency. Real PostgreSQL tests cover competing writers and Bronze → Gold → Bronze ABA. | Addressed for writes through this service. Other future writers must also increment the version; no general database trigger enforces this. |
+| F6 | Vitest-compatible `@vitest/coverage-v8` 4.1.12, `test:coverage`, terminal/HTML reports include all `src` files. Latest unit-only coverage: statements 57.10%, branches 49.48%, functions 45.45%, lines 56.12%. | Reporting addressed; coverage is not a security guarantee. UI components, Auth.js wiring and real seed execution have little or no unit coverage; integration evidence is separate. |
+| F7 | README now uses frozen installation and committed migrations, documents local demo seed and disposable PostgreSQL setup, guard, execution and teardown. Offline frozen lockfile-only validation passed. | Documentation updated; a clean checkout and full fresh installation were not performed. |
+| F8 | `seed-safety.ts` requires explicit opt-in, non-production mode and a permitted local target; `seed.ts` inserts missing records in a transaction and rejects conflicting identities without overwriting existing roles, passwords, levels or products. Unit safety tests and two real test-database seed runs verify repeatability and conflict handling. | Addressed for this local demo use. Do not treat hostname/database-name checks as a production authorization boundary; the development database was not seeded. |
+| F9 | `src/app/global-error.tsx` provides a generic error boundary without database details; a controlled identity lookup failure verifies protected access fails closed and a rendering test checks the safe message. | Partially addressed: the public landing page is not available during a signed-in identity lookup outage, and the real browser/deployed error path was not exercised. |
+| F10 | `customer_price_level_history` migration and transactional update/audit insert record actual previous/new levels, verified staff ID, timestamp and resulting version. `listPriceLevelHistory` independently requires staff; the UI displays up to 50. PostgreSQL verifies actor, stale/no-op behaviour, ABA and audit-failure rollback. A simple GitHub Actions workflow was added. | Audit covers only future changes, is not tamper-proof against database administrators, and no browser check was performed. CI was configured but has not run on GitHub. `MotorFactors.iml` only excludes `.next`; retaining or untracking it is a contributor preference and was not changed. |
+
+### Stage B verification details
+
+- Node 22.24.0 and pnpm 10.28.2: lint, typecheck, unit tests,
+  `test:coverage` and production build passed. Unit tests: **15 files, 209
+  passed, 0 failed, 0 skipped** (baseline 12 files, 175 passed).
+- PostgreSQL integration: **1 file, 13 passed, 0 failed, 0 skipped**, run
+  successfully twice after recreating the disposable test container. It uses
+  PostgreSQL 16 on localhost port 5433 and separate disposable credentials.
+  The first migration run applied `0000` and `0001` to an empty test database;
+  no development migrations or seed commands were run.
+- Both `pnpm audit` and `pnpm audit --prod` reported no known vulnerabilities.
+  `next lint` still emits its existing deprecation warning. The dependency
+  install also reported the existing deprecated ESLint 8 and five deprecated
+  transitive packages; no broad dependency upgrades were made.
+- The new SQL migration is `drizzle/0001_short_mother_askani.sql`: it adds a
+  defaulted non-null customer version and a new audit table, indexes and
+  foreign keys; it does not delete or rewrite existing business rows.
+  A read-only development schema query confirmed the new version column and
+  history table are absent. No before/after data snapshot was taken, so this
+  is not an independent proof that every development row is unchanged.
+- Actual implementation corrections: an initial test for the global error
+  boundary failed because Vitest used the classic JSX transform; Vitest was
+  configured for automatic JSX and the test passed. A new integration
+  timestamp assertion initially treated the raw postgres.js timestamp as a
+  `Date`; it was corrected to parse the value, then the empty-database and
+  repeatability runs passed. A first attempt to read dotenv in PowerShell
+  failed due to command quoting before the test container was started; the
+  command was corrected. A later concurrent build made the two bcrypt-heavy
+  seed subprocesses exceed Vitest's five-second test timeout; bounded
+  subprocess and test timeouts were added before rerunning. No application
+  failures were suppressed.
+- Earlier Phase 3 log wording said all samples were exercised. Stage A
+  identified that `parts-additional-and-changed.csv` was omitted; Stage B
+  added an explicit check. The historical entry remains unchanged.
+
+### Manual verification before assessment handoff
+
+In separate staff/customer browser sessions, verify sign-in/out and opposite
+role denial; CSV preview, cancel, invalid input and confirmation; search,
+three tiers and out-of-stock display; price-level update and refreshed
+customer pricing without re-login; stale confirmation; staff-only audit
+history; serialized responses and cache headers; error display, keyboard
+navigation and responsive layout. No browser-level verification or hosted
+CI run was performed in Stage B.
+
+After reviewing the migration, the developer may apply it to the existing
+development database with **`pnpm db:migrate`**. Stage B did not run that
+command against development. No commit or push was created.

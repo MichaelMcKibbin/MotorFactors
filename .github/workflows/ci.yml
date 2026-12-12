@@ -1,0 +1,44 @@
+name: Verification
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci_test_user
+          POSTGRES_PASSWORD: ci-test-only-password
+          POSTGRES_DB: ballykeel_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_test_user -d ballykeel_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci_dev_user:ci-test-only-password@127.0.0.1:5432/ballykeel
+      TEST_DATABASE_URL: postgresql://ci_test_user:ci-test-only-password@127.0.0.1:5433/ballykeel_test
+      AUTH_SECRET: ci-only-not-a-production-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:coverage
+      - run: pnpm test:integration
+      - run: pnpm build

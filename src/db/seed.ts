@@ -1,20 +1,18 @@
 import "dotenv/config";
 import { hash } from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { customers, parts, users } from "./schema";
+import { validateSeedTarget } from "./seed-safety";
 
-const databaseUrl = process.env.DATABASE_URL;
+const configuredDatabaseUrl = validateSeedTarget({
+  databaseUrl: process.env.DATABASE_URL,
+  nodeEnv: process.env.NODE_ENV,
+  allowDemoSeed: process.env.ALLOW_DEMO_SEED,
+});
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL must be set before seeding the database.");
-}
-
-const configuredDatabaseUrl = databaseUrl;
-
-if (process.env.NODE_ENV === "production") {
-  throw new Error("The development seed cannot run in production.");
-}
+class SeedConflictError extends Error {}
 
 const developmentPassword = "BallykeelDev!2026";
 const seededCustomers = [
@@ -74,87 +72,81 @@ const seededParts = [
 async function seedDatabase() {
   const client = postgres(configuredDatabaseUrl, { max: 1 });
   const db = drizzle(client);
-  const now = new Date();
-  const passwordHash = await hash(developmentPassword, 12);
 
   try {
-    for (const customer of seededCustomers) {
-      await db
-        .insert(customers)
-        .values({
-          id: customer.id,
-          businessName: customer.businessName,
-          priceLevel: customer.priceLevel,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: customers.id,
-          set: {
+    const passwordHash = await hash(developmentPassword, 12);
+    await db.transaction(async (tx) => {
+      for (const customer of seededCustomers) {
+        const [existingCustomer] = await tx.select().from(customers)
+          .where(eq(customers.id, customer.id)).limit(1);
+        const [existingUser] = await tx.select().from(users)
+          .where(eq(users.email, customer.email)).limit(1);
+        if (existingUser && (existingUser.role !== "CUSTOMER" ||
+            existingUser.customerAccountId !== customer.id)) {
+          throw new SeedConflictError("A demonstration user conflicts with an existing identity.");
+        }
+        if (existingCustomer && !existingUser &&
+            existingCustomer.businessName !== customer.businessName) {
+          throw new SeedConflictError("A demonstration customer conflicts with an existing account.");
+        }
+        await tx
+          .insert(customers)
+          .values({
+            id: customer.id,
             businessName: customer.businessName,
             priceLevel: customer.priceLevel,
-            updatedAt: now,
-          },
-        });
+          })
+          .onConflictDoNothing({ target: customers.id });
+        const [actualCustomer] = await tx.select().from(customers)
+          .where(eq(customers.id, customer.id)).limit(1);
+        if (!actualCustomer || (!existingUser && actualCustomer.businessName !== customer.businessName)) {
+          throw new SeedConflictError("A demonstration customer conflicts with an existing account.");
+        }
 
-      await db
-        .insert(users)
-        .values({
-          displayName: customer.businessName,
-          email: customer.email,
-          passwordHash,
-          role: "CUSTOMER",
-          customerAccountId: customer.id,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: users.email,
-          set: {
+        await tx
+          .insert(users)
+          .values({
             displayName: customer.businessName,
+            email: customer.email,
             passwordHash,
             role: "CUSTOMER",
             customerAccountId: customer.id,
-            updatedAt: now,
-          },
-        });
-    }
+          })
+          .onConflictDoNothing({ target: users.email });
+        const [actualUser] = await tx.select().from(users)
+          .where(eq(users.email, customer.email)).limit(1);
+        if (!actualUser || actualUser.role !== "CUSTOMER" ||
+            actualUser.customerAccountId !== customer.id) {
+          throw new SeedConflictError("A demonstration user conflicts with an existing identity.");
+        }
+      }
 
-    await db
-      .insert(users)
-      .values({
-        displayName: "Ballykeel Staff",
-        email: "staff@ballykeel.example",
-        passwordHash,
-        role: "STAFF",
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: users.email,
-        set: {
+      const [existingStaff] = await tx.select().from(users)
+        .where(eq(users.email, "staff@ballykeel.example")).limit(1);
+      if (existingStaff && (existingStaff.role !== "STAFF" || existingStaff.customerAccountId !== null)) {
+        throw new SeedConflictError("The demonstration staff user conflicts with an existing identity.");
+      }
+      await tx
+        .insert(users)
+        .values({
           displayName: "Ballykeel Staff",
+          email: "staff@ballykeel.example",
           passwordHash,
           role: "STAFF",
-          customerAccountId: null,
-          updatedAt: now,
-        },
-      });
-
-    for (const part of seededParts) {
-      await db
-        .insert(parts)
-        .values({ ...part, createdAt: now, updatedAt: now })
-        .onConflictDoUpdate({
-          target: parts.partNumber,
-          set: {
-            description: part.description,
-            listPriceCents: part.listPriceCents,
-            stockQuantity: part.stockQuantity,
-            updatedAt: now,
-          },
-        });
-    }
+        })
+        .onConflictDoNothing({ target: users.email });
+      const [actualStaff] = await tx.select().from(users)
+        .where(eq(users.email, "staff@ballykeel.example")).limit(1);
+      if (!actualStaff || actualStaff.role !== "STAFF" || actualStaff.customerAccountId !== null) {
+        throw new SeedConflictError("The demonstration staff user conflicts with an existing identity.");
+      }
+      for (const part of seededParts) {
+        await tx
+          .insert(parts)
+          .values(part)
+          .onConflictDoNothing({ target: parts.partNumber });
+      }
+    });
 
     console.info("Development seed completed.");
   } finally {
@@ -163,6 +155,8 @@ async function seedDatabase() {
 }
 
 void seedDatabase().catch((error: unknown) => {
-  console.error("Development seed failed.", error);
+  console.error("Development seed failed.", error instanceof SeedConflictError
+    ? error.message
+    : error instanceof Error ? error.name : "Unknown error");
   process.exitCode = 1;
 });

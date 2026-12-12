@@ -12,6 +12,7 @@ vi.mock("@/lib/import/server", () => ({
   confirmImport: mocks.confirmImport,
 }));
 import { POST } from "@/app/api/staff/import/route";
+import { MAX_FILE_BYTES } from "@/lib/import/csv";
 
 function request(action: string, origin = "http://localhost:3000") {
   const form = new FormData();
@@ -69,5 +70,16 @@ describe("staff import route authorization", () => {
     mocks.getCurrentUser.mockResolvedValue({ id: "staff", role: "STAFF" });
     expect((await POST(request("confirm", "https://other.example"))).status).toBe(403);
     expect(mocks.confirmImport).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized streamed bodies even with a misleading content length", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "staff", role: "STAFF" });
+    const response = await POST(new Request("http://localhost:3000/api/staff/import", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000", "content-length": "1" },
+      body: new Uint8Array(MAX_FILE_BYTES + 64 * 1024 + 1),
+    }));
+    expect(response.status).toBe(413);
+    expect(mocks.previewImport).not.toHaveBeenCalled();
   });
 });

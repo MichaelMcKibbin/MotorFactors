@@ -1,6 +1,6 @@
 # Ballykeel Motor Factors Trade Portal
 
-A practical trade portal scaffold for the fictional Ballykeel Motor Factors, created for a Junior Developer assessment at Web Digital Innovations. The eventual application will let staff manage parts and trade accounts while authenticated trade customers search parts, check availability and see their account pricing.
+A trade portal for the fictional Ballykeel Motor Factors, created for a Junior Developer assessment at Web Digital Innovations. Staff import parts and manage trade accounts; authenticated customers search parts, check availability and see their account pricing.
 
 ## Technology
 
@@ -21,7 +21,7 @@ A practical trade portal scaffold for the fictional Ballykeel Motor Factors, cre
 
    ```sh
    corepack enable
-   pnpm install
+   pnpm install --frozen-lockfile
    ```
 
 2. Copy `.env.example` to `.env`. Set `POSTGRES_PASSWORD` to a local development password and set `DATABASE_URL` to use the same credentials and host port. If you change `POSTGRES_PORT`, update the port in `DATABASE_URL` too.
@@ -33,15 +33,24 @@ A practical trade portal scaffold for the fictional Ballykeel Motor Factors, cre
    docker compose ps
    ```
 
-4. Generate migrations after schema changes, apply them, and seed development data:
+4. Apply the committed migrations and optionally seed demonstration data.
+   The seed requires an explicit opt-in and accepts only a local `ballykeel`
+   or `ballykeel_test` database. In PowerShell:
 
-   ```sh
-   pnpm db:generate
+   ```powershell
    pnpm db:migrate
+   $env:ALLOW_DEMO_SEED = "true"
    pnpm db:seed
+   Remove-Item Env:ALLOW_DEMO_SEED
    ```
 
-   The seed is repeatable and is blocked when `NODE_ENV=production`. Its development-only test accounts all use the password `BallykeelDev!2026`; never reuse this password outside local development. Passwords are hashed before they are stored.
+   Generate migrations with `pnpm db:generate` only after changing the schema;
+   review generated SQL before applying it. The seed is blocked in production,
+   inserts only missing records and rejects conflicting demonstration
+   identities. It preserves existing user passwords and roles, customer
+   price levels, and product details; it does not reset existing accounts.
+   Newly created development-only accounts use `BallykeelDev!2026`; never
+   reuse this password outside local development. Passwords are hashed.
 
 5. Start the application:
 
@@ -62,13 +71,45 @@ A practical trade portal scaffold for the fictional Ballykeel Motor Factors, cre
 | `pnpm typecheck` | Run TypeScript checks |
 | `pnpm test` | Run unit tests once, without a database |
 | `pnpm test:watch` | Run unit tests in watch mode |
+| `pnpm test:coverage` | Run unit tests with terminal and HTML coverage in `coverage/` |
 | `pnpm test:integration` | Run integration tests against a separately configured test database |
 | `pnpm db:generate` | Generate Drizzle migrations |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed local development data |
 | `pnpm db:studio` | Open Drizzle Studio |
 
-Integration tests require `TEST_DATABASE_URL` to use a local PostgreSQL URL and reference a database whose name ends in `_test`. Their setup rejects production mode, rejects the configured application database, and replaces `DATABASE_URL` with the validated test URL before test modules run. Do not point the test URL at development or production data.
+### Isolated PostgreSQL integration tests
+
+The test service has disposable storage and does not use the development
+volume. Its database is fixed to `ballykeel_test`, bound to localhost port
+5433. Set a test-only username and password different from development
+credentials. The following PowerShell session uses example credentials for
+the disposable local container only:
+
+```powershell
+$env:TEST_POSTGRES_USER = "ballykeel_test_user"
+$env:TEST_POSTGRES_PASSWORD = "local-test-only-password"
+$env:TEST_DATABASE_URL = "postgresql://ballykeel_test_user:local-test-only-password@127.0.0.1:5433/ballykeel_test"
+$env:DATABASE_URL = (pnpm node -r dotenv/config -e 'process.stdout.write(process.env.DATABASE_URL)')
+docker compose -p motorfactors-phase6-test -f compose.test.yaml up -d --wait
+docker compose -p motorfactors-phase6-test -f compose.test.yaml ps
+pnpm test:integration
+docker compose -p motorfactors-phase6-test -f compose.test.yaml down
+```
+
+The `DATABASE_URL` assignment reads the configured development URL for
+comparison; do not print it. If already exported, confirm it is the real
+application destination. Keep the environment variables in the same terminal
+for Docker Compose and tests. The guard requires both URLs, local hosts,
+explicit credentials, a different test username, an exact `ballykeel_test`
+database, and no URL query options. It normalizes local aliases and default
+ports, rejects production mode and compares the destinations. It checks the
+connected test database and user before migrations or fixture cleanup. Test
+credentials must not be valid on the development server. Integration tests
+apply committed migrations and truncate test tables; **never** point them at
+development or production data. Ensure port 5433 is not already occupied by
+another database. For CI, configure an isolated local service and a distinct
+application destination explicitly; the same guard applies.
 
 ## Authentication and authorization
 
@@ -88,9 +129,9 @@ Auth.js uses encrypted JWT sessions in HTTP-only cookies, with an eight-hour max
 
 Unauthenticated navigation contains Home and Sign in. Staff see their dashboard, Upload Parts and Manage Customers; customers see their dashboard, Search Parts and My Account.
 
-For manual checks, sign in as `staff@ballykeel.example` or one of `oakwood@example.com`, `riverside@example.com`, and `munster@example.com` (all seeded accounts use the development-only password above). Confirm each lands on its role dashboard, try opening the opposite role's routes, view the customer account page, then sign out and retry a protected URL. Authentication and authorisation unit tests run with `pnpm test`; dedicated database integration tests require a separate `TEST_DATABASE_URL` ending in `_test`.
+For manual checks, sign in as `staff@ballykeel.example` or one of `oakwood@example.com`, `riverside@example.com`, and `munster@example.com` (newly seeded accounts use the development-only password above). Confirm each lands on its role dashboard, try opening the opposite role's routes, view the customer account page, then sign out and retry a protected URL. Authentication and authorisation unit tests run with `pnpm test`; integration tests require the separate database described above.
 
-**Known limitations:** login rate limiting, account lockout, MFA, password recovery, audit logging and cross-device session revocation are not implemented. The existing session cookie is invalidated on logout; changing a role or deleting a user is enforced on the next server-side identity check.
+**Known limitations:** login rate limiting, account lockout, MFA, password recovery and cross-device session revocation are not implemented. Unknown users incur a dummy bcrypt comparison, which reduces an obvious timing difference but cannot eliminate all timing side channels. The existing session cookie is invalidated on logout; changing a role or deleting a user is enforced on the next server-side identity check.
 
 ## Importing a product catalogue
 
@@ -111,7 +152,7 @@ Demonstration files (not imported automatically):
 - `sample-data/parts-invalid.csv`: missing/invalid values, normalized duplicate numbers and a zero-price warning.
 - `sample-data/parts-invalid-headers.csv`: missing required header.
 
-Sample classifications depend on the current catalogue; after importing a sample, preview results will change. `pnpm test` covers parsing, validation, duplicate handling, preview classification, token integrity and route authorization. PostgreSQL transaction/rollback and browser end-to-end flows still need verification against a dedicated test database and a browser. The preview cannot detect every business mistake; price thresholds, audit history, rollback and approval workflows are not implemented.
+Sample classifications depend on the current catalogue; after importing a sample, preview results will change. `pnpm test` covers parsing, validation, duplicate handling, preview classification, token integrity and route authorization. The isolated PostgreSQL suite exercises import transactions and rollback; browser end-to-end flows still need manual verification. The preview cannot detect every business mistake; price thresholds, import audit history, rollback of completed imports and approval workflows are not implemented.
 
 ## Customer product search and pricing
 
@@ -131,17 +172,25 @@ Sign in as staff and choose **Manage Customers**. Search by business name and/or
 
 Select **Change Price Level**, choose Bronze (10%), Silver (15%) or Gold (20%), then review and explicitly confirm. Cancel leaves the account unchanged. An unchanged selection does not update the account or its timestamp. A successful change updates only the price level and modification timestamp. The server independently rechecks staff access, validates the customer UUID and strictly accepts only the expected and proposed supported levels; arbitrary percentages and extra fields are rejected. The update endpoint checks the request origin.
 
-The update is conditional on the expected previous price level. If another staff member changes it first, the update is rejected and the list is refreshed. This simple check cannot detect a change that went from the original level to another level and back again before confirmation. There is no price-level audit history. Staff and customer pages are dynamically rendered, and each customer search and account refresh retrieves the current database price level; no new customer login is needed.
+The update is conditional on the expected customer record version. A successful
+change increments the version and atomically records the authoritative old
+and new levels, staff user and timestamp in `customer_price_level_history`.
+Stale confirmations, including an intervening change back to the original
+level, are rejected. The staff page shows the 50 most recent changes; no
+historical changes are fabricated, and database administrators can alter
+records. Staff and customer pages are dynamically rendered, and each
+customer search and account refresh retrieves the current database price
+level; no new customer login is needed.
 
 To verify manually using a dedicated test database, keep a customer signed in, search for a part, then sign in as staff in a separate browser session and change that customer's price level. Refresh the customer's search and account page, compare the discount and price, and confirm another customer's price is unchanged. Check cancellation, no-op selection, stale confirmation in two staff sessions, and a direct update attempt as a customer. Avoid changing shared development data unintentionally.
 
-`pnpm test` covers customer-management validation, authorization, update outcomes and the conditional query. Database-backed concurrent updates and complete browser flows still require verification against an isolated test database; mocked service tests do not establish PostgreSQL concurrency behavior.
+`pnpm test` covers customer-management validation, authorization and update outcomes. `pnpm test:integration` exercises real PostgreSQL concurrency, version changes and audit rollback. Browser flows still require manual verification.
 
 ## Current status
 
-**Implemented:** Phase 1 scaffolding, Phase 2 authentication and authorization, Phase 3 staff CSV import, Phase 4 customer product search and server-side pricing, and Phase 5 staff customer price-level management.
+**Implemented:** authentication and authorization, staff CSV import, customer search and pricing, staff customer price-level management and price-level audit history.
 
-**Not implemented:** price-level audit history, ordering and other later-phase functionality.
+**Not implemented:** ordering and other later-phase functionality.
 
 ## Project structure
 
@@ -151,7 +200,7 @@ src/
   db/                  Drizzle schema, client and development seed
 tests/
   unit/                Database-free unit tests
-  integration/          Integration-test database guard
+  integration/          Guarded PostgreSQL integration tests
 drizzle/                Generated migrations
 sample-data/            Assessment CSV sample
 docs/                   Development log
@@ -159,6 +208,6 @@ docs/                   Development log
 
 ## Planned functionality
 
-1. Add database integration tests and further business-rule tests.
+1. Complete manual browser verification and review deployment readiness.
 
 See [`docs/development-log.md`](docs/development-log.md) for the scaffolding and Phase 2 implementation records.

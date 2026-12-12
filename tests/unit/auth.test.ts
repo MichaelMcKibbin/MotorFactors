@@ -1,5 +1,5 @@
 import { compare, hash } from "bcryptjs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   authenticateCredentials,
   type CredentialDependencies,
@@ -96,6 +96,21 @@ describe("credential authentication", () => {
         deps,
       ),
     ).resolves.toBeNull();
+  });
+
+  it("performs password verification for unknown accounts without accepting a match", async () => {
+    const verifyPassword = vi.fn().mockResolvedValue(true);
+    const deps = { ...dependencies([]), verifyPassword };
+    expect(await authenticateCredentials({ email: "missing@example.com", password: "anything" }, deps)).toBeNull();
+    expect(verifyPassword).toHaveBeenCalledOnce();
+    expect(verifyPassword.mock.calls[0][1]).toMatch(/^\$2[ab]\$12\$/);
+    expect(await compare("public dummy password", verifyPassword.mock.calls[0][1])).toBe(true);
+    const knownVerify = vi.fn().mockResolvedValue(false);
+    await authenticateCredentials({ email: "oakwood@example.com", password: "incorrect" }, {
+      ...dependencies([customerRecord()]), verifyPassword: knownVerify,
+    });
+    expect(knownVerify).toHaveBeenCalledOnce();
+    expect(knownVerify.mock.calls[0][1]).toBe(passwordHash);
   });
 
   it("rejects missing credentials and invalid email formats", async () => {

@@ -70,6 +70,7 @@ describe("CSV parsing and validation", () => {
 
   it("rejects invalid files and headers", () => {
     expect(parse("").errors[0]).toContain("empty");
+    expect(parse(header).errors[0]).toContain("no data records");
     expect(parse("part_number,description,stock\nA,Part,1").errors[0]).toContain("list_price");
     expect(parse("part_number,description,list_price,stock, STOCK \nA,Part,1,1,1").errors[0]).toContain("duplicate");
     expect(parse(`${header}A,"unclosed,1,1`).errors[0]).toContain("invalid CSV");
@@ -92,6 +93,7 @@ describe("CSV parsing and validation", () => {
     expect(original.records.filter((record) => record.errors.length)).toHaveLength(14);
     expect(sample("parts-valid.csv").records.every((record) => !record.errors.length)).toBe(true);
     expect(sample("parts-update.csv").records.every((record) => !record.errors.length)).toBe(true);
+    expect(sample("parts-additional-and-changed.csv").records.every((record) => !record.errors.length)).toBe(true);
     const invalid = sample("parts-invalid.csv");
     expect(invalid.records.filter((record) => record.errors.length)).toHaveLength(11);
     expect(invalid.records[11].warnings).toHaveLength(1);

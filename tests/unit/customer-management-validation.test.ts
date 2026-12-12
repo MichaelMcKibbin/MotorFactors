@@ -22,17 +22,18 @@ describe("customer search validation", () => {
 
 describe("price level update validation", () => {
   it.each(["BRONZE", "SILVER", "GOLD"])("accepts %s", (newLevel) => {
-    expect(updatePriceLevelSchema.safeParse({ customerId: id, expectedLevel: "BRONZE", newLevel }).success).toBe(true);
+    expect(updatePriceLevelSchema.safeParse({ customerId: id, expectedVersion: 1, newLevel }).success).toBe(true);
   });
   it.each([
-    { expectedLevel: "BRONZE", newLevel: "GOLD" },
-    { customerId: "bad", expectedLevel: "BRONZE", newLevel: "GOLD" },
-    { customerId: id, expectedLevel: "BRONZE" },
-    { customerId: id, expectedLevel: "INVALID", newLevel: "GOLD" },
-    { customerId: id, expectedLevel: "BRONZE", newLevel: "PLATINUM" },
-    { customerId: id, expectedLevel: "BRONZE", newLevel: "GOLD", discount: 100 },
-    { customerId: id, expectedLevel: "BRONZE", newLevel: "GOLD", staffId: id },
-    { customerId: id, expectedLevel: "BRONZE", newLevel: "GOLD", role: "STAFF" },
+    { expectedVersion: 1, newLevel: "GOLD" },
+    { customerId: "bad", expectedVersion: 1, newLevel: "GOLD" },
+    { customerId: id, expectedVersion: 1 },
+    { customerId: id, expectedVersion: 0, newLevel: "GOLD" },
+    { customerId: id, expectedVersion: 1.5, newLevel: "GOLD" },
+    { customerId: id, expectedVersion: 1, newLevel: "PLATINUM" },
+    { customerId: id, expectedVersion: 1, newLevel: "GOLD", discount: 100 },
+    { customerId: id, expectedVersion: 1, newLevel: "GOLD", staffId: id },
+    { customerId: id, expectedVersion: 1, newLevel: "GOLD", role: "STAFF" },
   ])("rejects invalid update %#", (input) => {
     expect(updatePriceLevelSchema.safeParse(input).success).toBe(false);
   });

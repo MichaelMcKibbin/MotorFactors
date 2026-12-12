@@ -6,7 +6,7 @@ import type { PriceLevel } from "@/lib/pricing";
 import { useCustomerMessage } from "./customer-messages";
 
 type Option = { level: PriceLevel; discount: number };
-type Customer = { id: string; businessName: string; priceLevel: PriceLevel };
+type Customer = { id: string; businessName: string; priceLevel: PriceLevel; version: number };
 
 export default function PriceLevelForm({ customer, options }: { customer: Customer; options: Option[] }) {
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function PriceLevelForm({ customer, options }: { customer: Custom
       const response = await fetch("/api/staff/customers/price-level", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ customerId: snapshot.id, expectedLevel: snapshot.priceLevel, newLevel: proposed }),
+        body: JSON.stringify({ customerId: snapshot.id, expectedVersion: snapshot.version, newLevel: proposed }),
       });
       const result: { status?: string; error?: string; businessName?: string; previousLevel?: PriceLevel; newLevel?: PriceLevel } = await response.json();
       if (!response.ok) {

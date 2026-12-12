@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { isUserRole, type AuthenticatedUser } from "./types";
 
+const dummyPasswordHash = "$2b$12$NuVxX3AKjunyk4VKq4B2kegWPa60j9NQi33d/dKGx3MJkjjOZD0nC";
+
 export const credentialsSchema = z.object({
   email: z.string().trim().email().transform((email) => email.toLowerCase()),
   password: z.string().min(1, "Enter your password."),
@@ -30,15 +32,11 @@ export async function authenticateCredentials(
   }
 
   const record = await dependencies.findUserByEmail(parsed.data.email);
-  if (!record) {
-    return null;
-  }
-
   const passwordMatches = await dependencies.verifyPassword(
     parsed.data.password,
-    record.passwordHash,
+    record?.passwordHash ?? dummyPasswordHash,
   );
-  if (!passwordMatches || !isUserRole(record.role)) {
+  if (!record || !passwordMatches || !isUserRole(record.role)) {
     return null;
   }
 
