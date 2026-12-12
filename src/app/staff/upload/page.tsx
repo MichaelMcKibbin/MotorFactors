@@ -1,16 +1,17 @@
-export default function StaffUploadPage() {
+import { requireStaff } from "@/lib/auth/server";
+import ImportForm from "./import-form";
+
+export default async function StaffUploadPage() {
+  await requireStaff();
   return (
     <section className="content-width page-section">
       <p className="eyebrow">Staff area</p>
-      <h1>Product upload</h1>
+      <h1>Import Product Catalogue</h1>
       <p className="section-intro">
-        CSV upload and validation are not implemented. No files are accepted or
-        processed on this page.
+        Upload a CSV file to add new products or update existing product descriptions,
+        prices and stock quantities. Review the proposed changes before applying them.
       </p>
-      <div className="notice" role="status">
-        This staff-only placeholder will be replaced when product importing is
-        implemented.
-      </div>
+      <ImportForm />
     </section>
   );
 }

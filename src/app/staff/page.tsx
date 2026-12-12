@@ -12,7 +12,7 @@ export default async function StaffPage() {
       <div className="card-grid">
         <Link className="placeholder-card" href="/staff/upload">
           <h2>Upload Parts</h2>
-          <p>CSV product import is planned.</p>
+          <p>Preview and import product catalogue updates.</p>
         </Link>
         <Link className="placeholder-card" href="/staff/customers">
           <h2>Manage Customers</h2>

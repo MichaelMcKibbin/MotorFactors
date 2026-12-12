@@ -7,7 +7,7 @@ A practical trade portal scaffold for the fictional Ballykeel Motor Factors, cre
 - Node.js 22, pnpm, Next.js 15 App Router, React and strict TypeScript
 - Tailwind CSS, ESLint and Vitest
 - PostgreSQL 16, Drizzle ORM and Drizzle Kit
-- Zod and Papa Parse are included for later server-side validation and CSV import work
+- Zod and Papa Parse validate and parse staff CSV imports on the server
 - bcryptjs is used by the development seed to hash test-account passwords
 
 ## Prerequisites
@@ -84,17 +84,37 @@ Keep the generated value private and server-side; never use a `NEXT_PUBLIC_` pre
 
 Auth.js uses encrypted JWT sessions in HTTP-only cookies, with an eight-hour maximum age and the library's secure, SameSite and CSRF defaults. The session contains only user ID, display name, role and customer account ID. Server-only helpers re-read the user's current role and customer association from PostgreSQL; customer account data is then selected by the account ID from that authenticated database record. Role-specific layouts protect `/staff/**` and `/trade/**`; customer pages never accept an account selector.
 
-Unauthenticated navigation contains Home and Sign in. Staff see their dashboard, Upload Parts and Manage Customers; customers see their dashboard, Search Parts and My Account. Upload, customer management and product search remain placeholders.
+Unauthenticated navigation contains Home and Sign in. Staff see their dashboard, Upload Parts and Manage Customers; customers see their dashboard, Search Parts and My Account. Customer management and product search remain placeholders.
 
 For manual checks, sign in as `staff@ballykeel.example` or one of `oakwood@example.com`, `riverside@example.com`, and `munster@example.com` (all seeded accounts use the development-only password above). Confirm each lands on its role dashboard, try opening the opposite role's routes, view the customer account page, then sign out and retry a protected URL. Authentication and authorisation unit tests run with `pnpm test`; dedicated database integration tests require a separate `TEST_DATABASE_URL` ending in `_test`.
 
-**Known limitations:** login rate limiting, account lockout, MFA, password recovery, audit logging and cross-device session revocation are not implemented. Browser-level route and logout flows still require manual verification. The existing session cookie is invalidated on logout; changing a role or deleting a user is enforced on the next server-side identity check.
+**Known limitations:** login rate limiting, account lockout, MFA, password recovery, audit logging and cross-device session revocation are not implemented. The existing session cookie is invalidated on logout; changing a role or deleting a user is enforced on the next server-side identity check.
+
+## Importing a product catalogue
+
+Sign in as staff and choose **Upload Parts**. Select a UTF-8 `.csv` file and choose **Validate and Preview**. The server validates the original file and shows proposed new, updated, unchanged and rejected records, including warnings and previous values for updates. Record numbers count data records, not physical file lines; the preview has pages of 50 records. Nothing is written during preview. Cancel to discard it or explicitly confirm to apply the valid, non-conflicting changes.
+
+The required headers are `part_number`, `description`, `list_price`, and `stock`, in any order. Additional columns are ignored with a warning. Files are limited to 5 MiB and 10,000 data records; comma delimiters, quoted values, UTF-8 BOMs, CRLF and LF are supported. Part numbers are trimmed and uppercased (up to 100 characters), descriptions are trimmed (up to 1,000 characters), prices must be non-negative decimal euros with at most two decimal places, and stock must be a non-negative whole number. Prices and stock must fit PostgreSQL's signed 32-bit integer range after prices are converted exactly to cents. A zero price generates a warning.
+
+Every occurrence of a repeated normalized part number is rejected, even when another occurrence has a separate validation error. Existing part numbers are updates, not CSV duplicates. Missing or invalid fields and malformed record widths are reported per record; invalid headers, encoding, file size, record count or unreliable CSV quoting reject the file. Rejected records are excluded from confirmation.
+
+The browser resubmits the original file on confirmation. The server repeats validation and checks a 15-minute signed preview token bound to the file, staff user and relevant catalogue state. It then locks the catalogue against concurrent writers, rechecks staff access and the catalogue state, and applies all accepted inserts and updates in one database transaction. Unchanged products are not updated and products omitted from the CSV are never deleted. If the catalogue has changed, preview again. No uploaded files are stored permanently.
+
+Demonstration files (not imported automatically):
+
+- `sample-data/parts.csv`: original assessment data plus additional records, including intentional invalid and duplicate records.
+- `sample-data/parts-valid.csv`: valid existing and new products, zero stock and quoted descriptions.
+- `sample-data/parts-update.csv`: separate price, stock and description changes, an unchanged product and two new products, based on the original seed.
+- `sample-data/parts-invalid.csv`: missing/invalid values, normalized duplicate numbers and a zero-price warning.
+- `sample-data/parts-invalid-headers.csv`: missing required header.
+
+Sample classifications depend on the current catalogue; after importing a sample, preview results will change. `pnpm test` covers parsing, validation, duplicate handling, preview classification, token integrity and route authorization. PostgreSQL transaction/rollback and browser end-to-end flows still need verification against a dedicated test database and a browser. The preview cannot detect every business mistake; price thresholds, audit history, rollback and approval workflows are not implemented.
 
 ## Current status
 
-**Implemented:** Phase 1 scaffolding plus Phase 2 credentials authentication, eight-hour sessions, role-protected staff/customer routes, customer account isolation, role-specific navigation and account details.
+**Implemented:** Phase 1 scaffolding, Phase 2 authentication and authorization, and Phase 3 staff CSV validation, preview and transactional catalogue import.
 
-**Not implemented:** CSV processing, product search, stock presentation, discounted-price calculations or customer price-level management.
+**Not implemented:** product search, stock presentation, discounted-price calculations or customer price-level management.
 
 ## Project structure
 
@@ -112,9 +132,8 @@ docs/                   Development log
 
 ## Planned functionality
 
-1. Add validated CSV importing with malformed-row and duplicate reporting.
-2. Add customer management and server-enforced price-level changes.
-3. Add account-scoped part search, stock availability and server-side EUR pricing.
-4. Add focused business-rule and database integration tests.
+1. Add customer management and server-enforced price-level changes.
+2. Add account-scoped part search, stock availability and server-side EUR pricing.
+3. Add database integration tests and further business-rule tests.
 
 See [`docs/development-log.md`](docs/development-log.md) for the scaffolding and Phase 2 implementation records.

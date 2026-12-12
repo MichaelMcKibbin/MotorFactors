@@ -88,3 +88,25 @@
 - The reported Next.js cache advisory does not affect the installed Next.js 15.5.29 release; the advisory's affected range starts in Next.js 16. No schema, seed data, or application behavior was intentionally changed.
 - `pnpm audit` reports no known vulnerabilities. Lint, typecheck, unit tests (11 passed), and production build all pass after the upgrades.
 - The available runtime remains Node.js 24.13.0 rather than the project's targeted Node.js 22.x.
+
+## Phase 3: CSV product import
+
+### Implementation decisions
+
+- Reused Papa Parse, Zod, Drizzle and the existing authentication helpers; no dependencies, database tables, migrations or seed changes were added. Preserved the project-specific Node.js 22 configuration.
+- Added server-side bounded upload handling, UTF-8/CSV validation, exact string-based decimal-to-cents conversion, duplicate detection and paginated preview reporting. Record numbers count data records, not physical lines.
+- Added a staff-only upload page and independently authorized import endpoint. The original file is resubmitted and revalidated for confirmation; a 15-minute HMAC-signed token binds its hash, staff identity and catalogue snapshot.
+- Confirmation rechecks staff privileges, locks the parts table against concurrent writers and verifies the relevant snapshot inside the transaction. Valid changes are applied in batches with an upsert; unchanged and rejected records are excluded and missing products are never deleted.
+- Updated the staff dashboard and styles, README, CSV samples, and added parser, preview, token, endpoint and service tests. The original `parts.csv` was preserved. The already-staged `parts-update.csv` was replaced with the requested focused demonstration after user approval.
+
+### Problems and corrective actions
+
+- The first typecheck identified a BigInt literal incompatible with the existing TypeScript target; changed the range check to bounded, safe integer comparisons.
+- The original sample contained 14 rejected records, not the initial test's expected 11; corrected the expectation after inspecting the actual duplicate and invalid records.
+- One typecheck ran concurrently with the Next.js build and observed transient missing generated type files; rerunning it after the build passed.
+
+### Verification and limitations
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed using the configured Node.js 22.24.0 runtime. The unit suite includes authentication tests and 52 total tests; all sample files are exercised.
+- No dedicated `TEST_DATABASE_URL` or existing local test database was available, so PostgreSQL integration, real transaction rollback, concurrent writers, and full browser import flows were not exercised. Service tests use simulated persistence and do not prove PostgreSQL transaction semantics. No development data was imported or modified.
+- A preview reduces but cannot eliminate incorrect business data. Price-change thresholds, import history, audit trails, rollback of completed imports and approval workflows remain outside this phase.

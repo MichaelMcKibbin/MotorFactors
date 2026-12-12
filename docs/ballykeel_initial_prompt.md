@@ -241,7 +241,7 @@ Convert prices to integer cents when inserting them into the database.
 
 ## 8. Sample CSV file
 
-Create `sample-data/parts.csv` containing the exact assessment sample:
+Create `../sample-data/parts.csv` containing the exact assessment sample:
 
 ```csv
 part_number,description,list_price,stock
@@ -421,7 +421,7 @@ Ensure that all scripts use commands compatible with the installed package versi
 
 ## 14. Git and version control
 
-Create an appropriate `.gitignore` covering:
+Create an appropriate `../.gitignore` covering:
 
 - node_modules.
 - Next.js build output.
@@ -433,7 +433,7 @@ Create an appropriate `.gitignore` covering:
 - Local database dumps.
 - Operating system metadata.
 
-Ensure that `.env.example`, migration files and `pnpm-lock.yaml` are included in version control.
+Ensure that `.env.example`, migration files and `../pnpm-lock.yaml` are included in version control.
 
 Do not initialise a remote repository, push code or create Git commits automatically.
 
@@ -441,7 +441,7 @@ I will review and commit the changes myself.
 
 ## 15. Documentation
 
-Create an initial `README.md` containing:
+Create an initial `../README.md` containing:
 
 - Project overview.
 - Assessment context.
@@ -460,7 +460,7 @@ Create an initial `README.md` containing:
 
 Clearly distinguish implemented features from planned features.
 
-Create `docs/development-log.md` with an initial entry describing the scaffolding phase.
+Create `development-log.md` with an initial entry describing the scaffolding phase.
 
 Include sections for:
 

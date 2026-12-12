@@ -42,7 +42,7 @@ Do not implement CSV importing, product search, price calculations or customer p
 
 Before making changes, inspect:
 
-- `package.json`.
+- `../package.json`.
 - The existing Next.js version and configuration.
 - The database schema.
 - The database connection configuration.
@@ -509,7 +509,7 @@ Document any security scenarios requiring manual verification or future integrat
 
 ## 17. Documentation
 
-Update `README.md` to include:
+Update `../README.md` to include:
 
 - Authentication architecture.
 - Authentication library used.
@@ -523,7 +523,7 @@ Update `README.md` to include:
 - Known security limitations.
 - Current implementation status.
 
-Update `docs/development-log.md` with the Phase 2 implementation.
+Update `development-log.md` with the Phase 2 implementation.
 
 Record:
 

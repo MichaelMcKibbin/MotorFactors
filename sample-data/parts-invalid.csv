@@ -1,0 +1,13 @@
+part_number,description,list_price,stock
+,Missing part number,10.00,4
+BAD-002,,10.00,4
+BAD-003,Missing price,,4
+BAD-004,Negative price,-1.00,4
+BAD-005,Excess decimal places,2.345,4
+BAD-006,Invalid price,unknown,4
+BAD-007,Missing stock,10.00,
+BAD-008,Negative stock,10.00,-2
+BAD-009,Fractional stock,10.00,1.5
+DUP-100,Duplicate first,10.00,4
+ dup-100 ,Duplicate second,11.00,4
+ZERO-100,Zero price warning,0,2
