@@ -110,3 +110,50 @@
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed using the configured Node.js 22.24.0 runtime. The unit suite includes authentication tests and 52 total tests; all sample files are exercised.
 - No dedicated `TEST_DATABASE_URL` or existing local test database was available, so PostgreSQL integration, real transaction rollback, concurrent writers, and full browser import flows were not exercised. Service tests use simulated persistence and do not prove PostgreSQL transaction semantics. No development data was imported or modified.
 - A preview reduces but cannot eliminate incorrect business data. Price-change thresholds, import history, audit trails, rollback of completed imports and approval workflows remain outside this phase.
+
+## Phase 4: customer product search and pricing
+
+### Decisions and changes
+
+- Added server-only pricing and search modules, search validation, a dynamic customer search page with loading/error states, dashboard text and responsive search styling. Updated the README and added pricing, validation, authorization and service tests.
+- No dependencies, schema migrations, seed changes or Node.js runtime changes were needed. The search queries the same parts table as the staff CSV importer.
+- Each search uses `getCurrentCustomer()` to recheck the authenticated database user, account and current price level. Search inputs cannot supply an account, price level or discount. The client receives only part number, description, discounted integer cents and availability.
+- Price levels are centralized: Bronze 10%, Silver 15%, Gold 20%. Calculations use integer cents and round the final payable price half-up. Search uses parameterized PostgreSQL `ILIKE` with escaped wildcard characters, exact part-number matches first, stable database ordering and pages of 20.
+- Customer-specific pages are explicitly dynamic. Empty searches do not query products; page numbers are limited to 50,001 to bound offsets.
+
+### Verification
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed on Node.js 22.24.0. The suite contains 121 tests including existing authentication and CSV import tests.
+- A temporary, read-only local PostgreSQL check exercised real catalogue search, safe result fields, case-insensitive terms and literal `%`, `_`, backslash, apostrophe and SQL-like input. The temporary test was removed.
+- HTTP checks against the production build verified anonymous and staff redirects and authenticated searches for all three seeded customer accounts. Their returned prices differed despite forged price-level/customer query parameters; raw price and stock field names were absent from the returned HTML.
+- The first HTTP attempt encountered Auth.js `UntrustedHost` in local production mode; setting `AUTH_URL` to the local server URL for the verification process resolved this without changing stored configuration. A subsequent verification script needed its euro-sign regular expression adjusted for the Windows console encoding.
+
+### Limitations
+
+- The HTTP checks do not replace browser-level accessibility, pagination and cache verification. No dedicated `TEST_DATABASE_URL` was configured; data freshness after actual imports or account-level changes and concurrency were not tested against an isolated database.
+- Leading-wildcard searches may need a different indexing approach as the catalogue grows. Phase 5 price-level management and other later-phase features remain unimplemented.
+
+### SQL Injection and Search Input Verification
+
+Manual security testing was performed against the customer product search functionality using a range of SQL injection-like inputs, including conditional bypass attempts, UNION statements, SQL comment markers, quotation marks and wildcard characters.
+
+All tested inputs were handled correctly.
+
+The results provide practical evidence that the search functionality handles potentially malicious input appropriately. However, successful manual testing alone does not constitute a comprehensive security assessment. Parameterised queries and server-side input validation remain essential security controls.
+
+## Phase 5: staff customer price-level management
+
+### Decisions and changes
+
+- Replaced the staff customer placeholder with a dynamic, staff-authorized listing, combined literal business-name search and price-level filtering, stable database ordering and 20-record pagination. Added loading and safe error states, the dashboard link text and responsive form styling.
+- Added inline selection and explicit confirmation, with discounts obtained from the existing server-side pricing rules. A protected, same-origin API validates a strict UUID/expected-level/new-level payload and independently rechecks the current staff identity before database access.
+- The database update changes only the price level and modification timestamp. It is conditional on the expected previous level; stale requests and no-op changes do not update a row. This protects against ordinary concurrent changes but cannot detect an intervening change back to the original level (ABA).
+- The existing customer account lookup re-reads the current price level on each request. The account page now shows the corresponding discount and is explicitly dynamic; search remains dynamic. No product prices are persisted per customer.
+- Created `src/lib/customer-management/`, the staff price-level API route, customer editing and feedback components, and three unit-test files. Updated the staff customer page, staff dashboard, customer account page, styles and README. No dependencies, schema migrations, seed changes or database-backed audit trail were added.
+
+### Verification and limitations
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed on the configured Node.js runtime. The unit suite contains 175 tests across 12 files. Service tests simulate database responses and inspect the generated conditional SQL; they do not prove PostgreSQL concurrency behavior.
+- Read-only production HTTP checks against the existing local database verified staff search/filter and literal wildcard behavior, anonymous and customer redirects, a forbidden customer update attempt, rejection of an unsupported staff update, and the customer account's current level and discount. No customer data was changed.
+- A misplaced JSX closing tag initially failed lint and build; it was corrected. An initial HTTP assertion looked for contiguous discount text in React's raw HTML and failed because React inserts markup; checking the rendered text instead passed.
+- No dedicated `TEST_DATABASE_URL` was configured. Actual successful updates, already-authenticated customer pricing after a change, real concurrent writers and browser interactions remain to be verified against an isolated test database. Price-level audit history is not implemented. The expected-level concurrency check cannot detect ABA changes, and these checks are not a comprehensive security audit.

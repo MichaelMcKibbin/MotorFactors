@@ -16,7 +16,7 @@ export default async function StaffPage() {
         </Link>
         <Link className="placeholder-card" href="/staff/customers">
           <h2>Manage Customers</h2>
-          <p>Customer account management is planned.</p>
+          <p>Find trade accounts and manage their price levels.</p>
         </Link>
       </div>
     </section>

@@ -82,9 +82,11 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 
 Keep the generated value private and server-side; never use a `NEXT_PUBLIC_` prefix. `.env.example` contains a placeholder, not a usable secret.
 
+For a local production-mode run (`pnpm start`), set `AUTH_URL` to the canonical local origin, such as `http://localhost:3000`. In deployment, configure the actual trusted HTTPS origin and trusted proxy/host handling.
+
 Auth.js uses encrypted JWT sessions in HTTP-only cookies, with an eight-hour maximum age and the library's secure, SameSite and CSRF defaults. The session contains only user ID, display name, role and customer account ID. Server-only helpers re-read the user's current role and customer association from PostgreSQL; customer account data is then selected by the account ID from that authenticated database record. Role-specific layouts protect `/staff/**` and `/trade/**`; customer pages never accept an account selector.
 
-Unauthenticated navigation contains Home and Sign in. Staff see their dashboard, Upload Parts and Manage Customers; customers see their dashboard, Search Parts and My Account. Customer management and product search remain placeholders.
+Unauthenticated navigation contains Home and Sign in. Staff see their dashboard, Upload Parts and Manage Customers; customers see their dashboard, Search Parts and My Account.
 
 For manual checks, sign in as `staff@ballykeel.example` or one of `oakwood@example.com`, `riverside@example.com`, and `munster@example.com` (all seeded accounts use the development-only password above). Confirm each lands on its role dashboard, try opening the opposite role's routes, view the customer account page, then sign out and retry a protected URL. Authentication and authorisation unit tests run with `pnpm test`; dedicated database integration tests require a separate `TEST_DATABASE_URL` ending in `_test`.
 
@@ -105,16 +107,41 @@ Demonstration files (not imported automatically):
 - `sample-data/parts.csv`: original assessment data plus additional records, including intentional invalid and duplicate records.
 - `sample-data/parts-valid.csv`: valid existing and new products, zero stock and quoted descriptions.
 - `sample-data/parts-update.csv`: separate price, stock and description changes, an unchanged product and two new products, based on the original seed.
+- `sample-data/parts-additional-and-changed.csv`: ten new products and price or stock changes to the five seeded products.
 - `sample-data/parts-invalid.csv`: missing/invalid values, normalized duplicate numbers and a zero-price warning.
 - `sample-data/parts-invalid-headers.csv`: missing required header.
 
 Sample classifications depend on the current catalogue; after importing a sample, preview results will change. `pnpm test` covers parsing, validation, duplicate handling, preview classification, token integrity and route authorization. PostgreSQL transaction/rollback and browser end-to-end flows still need verification against a dedicated test database and a browser. The preview cannot detect every business mistake; price thresholds, audit history, rollback and approval workflows are not implemented.
 
+## Customer product search and pricing
+
+Sign in as a trade customer and select **Search Parts**. Search by full or partial part number or description; matching is case-insensitive and `%`, `_` and backslash are treated as literal characters. Empty searches show instructions. Search terms are trimmed and must contain 2–100 characters; pages contain at most 20 products, with exact part-number matches first and deterministic ordering thereafter. Page numbers must be positive integers up to 50,001; refine the search if more pages would be needed.
+
+The server checks the current authenticated customer's database account and current price level on every search. The fixed discounts are Bronze 10%, Silver 15% and Gold 20%. Prices are calculated from integer list-price cents, rounding the final payable price to the nearest cent with half-cent amounts rounded up. Displayed EUR prices exclude VAT. The customer receives only part number, description, their trade price and an in-stock/out-of-stock indicator—not the list price or exact stock quantity. No customer ID, price level or discount supplied in a URL is used for pricing.
+
+Searches read the same PostgreSQL parts table as CSV imports. Committed changes and current price levels are read again on subsequent searches without a new login. Search pages are dynamically rendered rather than shared-cached. `pnpm test` covers pricing examples, validation, customer authorization and safe result mapping. PostgreSQL query and browser-level isolation should also be verified in a dedicated test environment.
+
+For manual verification, sign in as each seeded customer and search for `BRK-1042`; compare the displayed trade prices and try a partial description search, a no-result term, pagination and an out-of-stock item. After a staff import, repeat a search to check updated prices and availability. Do not import sample data unless catalogue changes are intended.
+
+Leading-wildcard searches may need a PostgreSQL trigram index or another search strategy for a much larger catalogue. Advanced search is not implemented.
+
+## Staff customer price-level management
+
+Sign in as staff and choose **Manage Customers**. Search by business name and/or filter by price level; matching is case-insensitive and treats `%`, `_` and backslash literally. An empty search lists customers. Results are ordered by business name and ID, 20 per page. Search text is limited to 100 characters and pages to 50,001. Submitting the search resets pagination.
+
+Select **Change Price Level**, choose Bronze (10%), Silver (15%) or Gold (20%), then review and explicitly confirm. Cancel leaves the account unchanged. An unchanged selection does not update the account or its timestamp. A successful change updates only the price level and modification timestamp. The server independently rechecks staff access, validates the customer UUID and strictly accepts only the expected and proposed supported levels; arbitrary percentages and extra fields are rejected. The update endpoint checks the request origin.
+
+The update is conditional on the expected previous price level. If another staff member changes it first, the update is rejected and the list is refreshed. This simple check cannot detect a change that went from the original level to another level and back again before confirmation. There is no price-level audit history. Staff and customer pages are dynamically rendered, and each customer search and account refresh retrieves the current database price level; no new customer login is needed.
+
+To verify manually using a dedicated test database, keep a customer signed in, search for a part, then sign in as staff in a separate browser session and change that customer's price level. Refresh the customer's search and account page, compare the discount and price, and confirm another customer's price is unchanged. Check cancellation, no-op selection, stale confirmation in two staff sessions, and a direct update attempt as a customer. Avoid changing shared development data unintentionally.
+
+`pnpm test` covers customer-management validation, authorization, update outcomes and the conditional query. Database-backed concurrent updates and complete browser flows still require verification against an isolated test database; mocked service tests do not establish PostgreSQL concurrency behavior.
+
 ## Current status
 
-**Implemented:** Phase 1 scaffolding, Phase 2 authentication and authorization, and Phase 3 staff CSV validation, preview and transactional catalogue import.
+**Implemented:** Phase 1 scaffolding, Phase 2 authentication and authorization, Phase 3 staff CSV import, Phase 4 customer product search and server-side pricing, and Phase 5 staff customer price-level management.
 
-**Not implemented:** product search, stock presentation, discounted-price calculations or customer price-level management.
+**Not implemented:** price-level audit history, ordering and other later-phase functionality.
 
 ## Project structure
 
@@ -132,8 +159,6 @@ docs/                   Development log
 
 ## Planned functionality
 
-1. Add customer management and server-enforced price-level changes.
-2. Add account-scoped part search, stock availability and server-side EUR pricing.
-3. Add database integration tests and further business-rule tests.
+1. Add database integration tests and further business-rule tests.
 
 See [`docs/development-log.md`](docs/development-log.md) for the scaffolding and Phase 2 implementation records.

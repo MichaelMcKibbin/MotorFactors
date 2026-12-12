@@ -12,11 +12,11 @@ export default async function TradePage() {
       <div className="card-grid">
         <Link className="placeholder-card" href="/trade/search">
           <h2>Search Parts</h2>
-          <p>Search and availability checks are planned.</p>
+          <p>Find parts, check availability and see your trade prices.</p>
         </Link>
         <Link className="placeholder-card" href="/trade/account">
           <h2>My Account</h2>
-          <p>Account details and price level are planned.</p>
+          <p>View your account details and price level.</p>
         </Link>
       </div>
     </section>

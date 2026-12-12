@@ -1,4 +1,8 @@
 import { getCurrentCustomer } from "@/lib/auth/server";
+import { getDiscountPercentage } from "@/lib/pricing";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function TradeAccountPage() {
   const customer = await getCurrentCustomer();
@@ -16,6 +20,10 @@ export default async function TradeAccountPage() {
         <div>
           <dt>Price level</dt>
           <dd>{customer.priceLevel}</dd>
+        </div>
+        <div>
+          <dt>Discount</dt>
+          <dd>{getDiscountPercentage(customer.priceLevel)}%</dd>
         </div>
       </dl>
     </section>
