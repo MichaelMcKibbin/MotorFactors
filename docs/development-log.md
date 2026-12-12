@@ -53,6 +53,18 @@
 - Added server-only identity and role helpers. The current role and customer relationship are re-read from PostgreSQL, and customer account pages select only the authenticated customer's account.
 - Added role-specific route layouts, authenticated navigation and logout. Customer and staff features not included in Phase 2 remain placeholders.
 
+### Additional session persistence observation during final manual verification
+
+The developer observed that an authenticated user remained signed in after closing the browser, stopping the application, restarting the application and reopening the browser.
+
+Inspection of `src/auth.ts` confirmed the JWT session strategy and an Auth.js `maxAge` of eight hours. The observed behaviour is consistent with persistent cookie-based JWT authentication and is not considered an implementation defect. Session renewal and expiry were not tested; this configuration was not verified as an absolute lifetime or inactivity timeout.
+
+Persistent sessions may present additional security considerations in environments where computers are shared between staff members or trade customers.
+
+A decision was made to retain the existing authentication configuration for the assessment and document the behaviour and associated limitations.
+
+Configurable inactivity timeouts, absolute session lifetimes, role-specific session policies, server-side session revocation and reauthentication for sensitive operations are potential future security enhancements.
+
 ### Dependencies and files changed
 
 - Added `next-auth`; reused existing `bcryptjs`, Zod, Drizzle and PostgreSQL dependencies.
@@ -174,3 +186,11 @@ The results provide practical evidence that the search functionality handles pot
 - Final checks: Node 22.24.0; pnpm 10.28.2; lint, typecheck, unit tests (209 passed across 15 files), coverage and build passed. Integration tests passed twice (13/13 each) against the fresh isolated PostgreSQL database. Both dependency audits reported no known vulnerabilities. Unit-only coverage: statements 57.10%, branches 49.48%, functions 45.45%, lines 56.12%.
 - During implementation, a PowerShell dotenv command initially failed due to quoting before starting the test container; correcting the quoting resolved it. A global error unit test initially failed with the classic JSX transform; enabling automatic JSX resolved it. An integration timestamp assertion initially assumed postgres.js returned a `Date`; parsing its raw value fixed the test. A later integration run concurrent with the build exceeded Vitest's default five-second timeout for the two bcrypt-heavy seed subprocesses; bounded subprocess and test timeouts were added before repeating the suite.
 - A read-only check showed the new version column and audit table are not present in the development database; no development migration, reset or seed was performed. A before/after development data snapshot was not taken. Manual browser and clean-checkout installation verification, deployment security controls and a hosted CI run remain outstanding. Full finding-by-finding status and caveats are in `phase-6-review.md`.
+
+## Phase 7B: documentation and submission preparation
+
+- Updated the README with setup, architecture, demo accounts and walkthrough, current verification, CI and limitations; added `key-prompts.md` with labelled historical extracts. Preserved the existing client response and added an M013 reference to the existing developer reflection.
+- Local verification on Node 22.24.0 and pnpm 10.28.2: lint, typecheck, unit tests (209/209 across 15 files), coverage and build passed. Unit-only coverage: 57.10% statements, 49.48% branches, 45.45% functions and 56.12% lines. Full and production audits reported no known vulnerabilities. An initial scripted production-audit invocation passed its arguments incorrectly; the separately invoked `pnpm audit --prod` passed.
+- Hosted GitHub Actions run 48992357441 for commit `b130897` succeeded, including 209 unit tests and 13 PostgreSQL integration tests. Integration tests were not rerun locally in this phase. The hosted run does not include the current uncommitted documentation.
+- A read-only development schema query found `customers.version` and `customer_price_level_history` present. This checks those objects, not the migration journal or complete schema; no development migration, seed or reset was run in Phase 7B.
+- Documentation links and tracked sensitive-looking filenames were checked without printing secrets. Manual browser verification, a local clean-checkout installation and production security readiness remain outstanding. The assessment's actual development duration has not been confirmed.

@@ -10,7 +10,7 @@ I used ChatGPT to help plan the architecture, define requirements and prepare de
 
 ## What the AI got wrong
 
-One particularly significant issue was the integration-test database safety guard. The original implementation assumed that different database connection URL components identified different databases. However, equivalent localhost addresses and implicit or explicit port numbers could bypass this check.
+One particularly significant issue was the integration-test database safety guard ([M013 in mistakes and lessons learned](mistakes.md#m013--integration-safety-guard-compared-url-strings-not-equivalent-destinations)). The original implementation assumed that different database connection URL components identified different databases. However, equivalent localhost addresses and implicit or explicit port numbers could bypass this check.
 
 The issue was discovered during a deliberately instructed AI-assisted code review, despite all 175 existing unit tests passing.
 
@@ -22,6 +22,30 @@ This reinforced the importance of challenging AI-generated assumptions rather th
 
 ## What I would do with more time
 
-I would introduce catalogue import history, recovery of completed imports, price-change thresholds and additional authentication protections. I would also expand browser-based testing, improve test coverage and complete production deployment verification.
+From a technical perspective, I would introduce catalogue import history, recovery of completed imports, price-change thresholds, additional authentication protections and operational monitoring. I would enhance session management with configurable inactivity timeouts, absolute lifetimes, role-specific policies, server-side revocation and reauthentication for sensitive operations, particularly on shared workstations. I would also expand browser-based testing, improve automated test coverage and complete production deployment verification.
+
+From a commercial perspective, I see considerable potential to evolve the application into a comprehensive B2B trade portal. Future functionality could include:
+
+- Customer self-service account management, including password recovery and profile updates.
+- Customer-facing ordering and staff-facing order management interfaces.
+- Customer-specific order history and invoice downloads.
+- Customer-specific stock allocations and order limits.
+- Customised product catalogues, pricing tiers and individually negotiated discounts.
+- Integration with existing accounting, inventory and business management systems.
+
+I would prioritise these enhancements in consultation with the client, taking into account business requirements, commercial value, implementation complexity and security implications.
 
 The experience reinforced my view that AI is a valuable development tool, but responsibility for architectural decisions, correctness, security and maintainability remains with the developer.
+
+| Feature	| Business benefit |
+|---|---|
+| Customer self-service account management, including password recovery and profile updates | Reduces administrative workload |
+| Customer-facing ordering portal | Enables garages to place orders directly |
+| Staff-facing order management and fulfilment interface | Streamlines order processing |
+| Customer-specific order history and invoice downloads | Reduces customer support enquiries |
+| Customer-specific product catalogues and negotiated pricing | Supports more flexible commercial arrangements |
+| Customer-specific stock allocations and order limits | Supports inventory management and priority customers |
+| Custom pricing tiers and individual product discounts | Provides greater pricing flexibility |
+| Integration with existing accounting and inventory management systems | Reduces duplicate data entry |
+| Automated order confirmations and stock availability notifications | Improves customer communication |
+| Sales reporting and management dashboards | Supports commercial decision-making |

@@ -413,3 +413,14 @@ CI run was performed in Stage B.
 After reviewing the migration, the developer may apply it to the existing
 development database with **`pnpm db:migrate`**. Stage B did not run that
 command against development. No commit or push was created.
+
+### Additional manual session observation
+
+During final manual verification, the developer observed that an authenticated
+user remained signed in after closing the browser, stopping and restarting
+the application, and reopening the browser. The configured Auth.js JWT session
+`maxAge` is eight hours. Persistence across these restarts is expected with a
+retained, valid session cookie, not an implementation defect; the developer
+chose to retain the current behaviour. Session expiry and renewal were not
+tested, and the configured value is not a verified absolute lifetime or
+inactivity timeout. Explicit sign-out is important on shared workstations.
