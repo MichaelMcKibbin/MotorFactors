@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       case "updated": return NextResponse.json(result);
     }
   } catch (error) {
-    console.error("Customer price-level update failed.", error instanceof Error ? error.name : "Unknown error");
+    console.error("Customer price-level update failed safely.", error instanceof Error ? error.name : "Unknown error");
     return NextResponse.json({ error: "The price level could not be updated. Please try again." }, { status: 500 });
   }
 }
