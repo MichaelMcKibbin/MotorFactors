@@ -2,7 +2,7 @@
 
 ## 1. Project context
 
-You are acting as an AI software development assistant and code reviewer, helping me complete a practical software engineering assessment for a Junior Developer position at Web Digital Innovations (WDI).
+You are acting as an AI software development assistant and code reviewer, helping me complete a practical software engineering assessment for a Junior Developer position at Irish B2B software and systems company.
 
 The application is a trade customer portal for the fictional Ballykeel Motor Factors.
 

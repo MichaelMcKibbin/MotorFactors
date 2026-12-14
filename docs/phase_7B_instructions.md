@@ -4,7 +4,7 @@
 
 The application development and corrective implementation phases are substantially complete.
 
-The objective of Phase 7B is to prepare a professional, accurate and reproducible assessment submission for Web Digital Innovations (WDI).
+The objective of Phase 7B is to prepare a professional, accurate and reproducible assessment submission for Irish B2B software and systems company.
 
 This is primarily a documentation and final verification task.
 

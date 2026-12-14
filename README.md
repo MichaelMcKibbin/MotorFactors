@@ -1,6 +1,6 @@
 # Ballykeel Motor Factors Trade Portal
 
-A trade portal for the fictional Ballykeel Motor Factors, created for a Junior Developer assessment at Web Digital Innovations. Staff import parts and manage trade accounts; authenticated customers search parts, check availability and see their account pricing.
+A trade portal for the fictional Ballykeel Motor Factors, created for a Junior Developer assessment at Irish B2B software and systems company. Staff import parts and manage trade accounts; authenticated customers search parts, check availability and see their account pricing.
 
 ## Implemented features
 

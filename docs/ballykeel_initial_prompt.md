@@ -2,7 +2,7 @@
 
 ## 1. Project context
 
-You are acting as an AI software development assistant, helping me implement a practical software engineering assessment for a Junior Developer position at Web Digital Innovations (WDI), an Irish B2B software and systems company.
+You are acting as an AI software development assistant, helping me implement a practical software engineering assessment for a Junior Developer position at an Irish B2B software and systems company.
 
 The application is for a fictional Irish motor factors business called Ballykeel Motor Factors, which supplies automotive parts to approximately 150 trade customers, including garages, mechanics and body shops.
 

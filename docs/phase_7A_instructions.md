@@ -18,7 +18,7 @@ This document should demonstrate:
 - Lessons learned during AI-assisted software development.
 - The limitations of AI coding assistants.
 
-The document will form part of the project documentation and may be used as a reference during the technical assessment interview with Web Digital Innovations (WDI).
+The document will form part of the project documentation and may be used as a reference during the technical assessment interview with Irish B2B software and systems company.
 
 ## 2. Sources of evidence
 
@@ -528,6 +528,6 @@ Create `docs/mistakes.md` and report:
 4. Number awaiting correction.
 5. Number classified as documented limitations.
 6. Any findings for which historical evidence was insufficient.
-7. The three strongest examples for discussion during the WDI technical interview.
+7. The three strongest examples for discussion during the technical interview.
 
 Stop after completing the documentation task.
